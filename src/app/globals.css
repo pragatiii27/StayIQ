@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/*
+ * STAYIQ design tokens — calm, light, hotel-grade.
+ * One palette for every surface: public site, guest app, staff app, manager dashboard.
+ * See docs/DESIGN_SYSTEM.md for contrast checks.
+ */
+:root {
+  --paper: #f6f3ed;      /* page background */
+  --surface: #ffffff;    /* cards */
+  --sand: #ede7dc;       /* subtle fills, hovers */
+  --line: #e2dbce;       /* borders */
+  --ink: #1b1a17;        /* main text */
+  --ink-2: #47433c;      /* secondary text */
+  --muted: #6b645a;      /* captions */
+  --forest: #1e3a32;     /* primary brand */
+  --forest-2: #2b5145;
+  --forest-tint: #e6eee9;
+  --brass: #a88454;      /* accent fills only */
+  --brass-ink: #765a32;  /* accent text */
+
+  /* request states */
+  --st-new: #8a5a12;     --st-new-bg: #fbf0da;
+  --st-work: #2a5784;    --st-work-bg: #e5eef7;
+  --st-done: #2b6646;    --st-done-bg: #e3f0e8;
+  --st-urgent: #a73a28;  --st-urgent-bg: #f8e3de;
+  --st-hold: #5d5a54;    --st-hold-bg: #ecebe8;
+
+  --radius: 14px;
+  --shadow: 0 1px 2px rgb(27 26 23 / 0.04), 0 8px 24px -12px rgb(27 26 23 / 0.12);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sand: var(--sand);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-forest: var(--forest);
+  --color-forest-2: var(--forest-2);
+  --color-forest-tint: var(--forest-tint);
+  --color-brass: var(--brass);
+  --color-brass-ink: var(--brass-ink);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-ui);
+}
+
+html { background: var(--paper); }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display { font-family: var(--font-display), ui-serif, Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
+.kicker { font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600; color: var(--brass-ink); }
+.num { font-variant-numeric: tabular-nums; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; border-radius: 6px; }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fade-up .35s ease-out both; }
+@keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+@keyframes scrollcue { 0% { transform: translateY(-100%); } 100% { transform: translateY(200%); } }
