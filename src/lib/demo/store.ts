@@ -48,13 +48,15 @@ function load() {
   window.addEventListener("storage", (e) => { if (e.key === KEY) { read(); emit(); } });
   if (LIVE) {
     if (state) state = { ...state, requests: [] };   // live data comes from Supabase, never from this browser
-    if (session) hasSession().then((ok) => { if (ok) refresh(); else signOut(); });
+    // after a reload: keep this tab's persona if its anonymous session survived; a fresh sign-in is still claiming
+    if (session && !claiming) hasSession().then((ok) => { if (ok) refresh(); else if (!claiming) signOut(); });
     watch(() => { if (session) refresh(); });
   }
 }
 
 // ───────── live mode (Supabase) ─────────
 let refreshing: Promise<void> | null = null;
+let claiming: Promise<unknown> | null = null;
 function refresh(): Promise<void> {
   refreshing ??= snapshot().then((requests) => {
     const top = requests.reduce((m, r) => Math.max(m, Number(r.ref.replace(/\D/g, "")) || 0), 0);
@@ -127,11 +129,13 @@ export function useDemo(): DemoState | null {
 
 // ───────── demo sign-in (replaced by Supabase Auth in production) ─────────
 export function signIn(personId: string) {
+  if (LIVE) claiming = claim(personId);   // start before anything else can check the session
+  load();
   session = personId;
   try { sessionStorage.setItem(SESSION_KEY, personId); } catch {}
   if (LIVE && state) state = { ...state, requests: [] };
   emit();
-  if (LIVE) claim(personId).then(refresh).catch((e) => toast((e as Error).message));
+  if (LIVE && claiming) claiming.then(refresh).catch((e) => { toast((e as Error).message); signOut(); }).finally(() => { claiming = null; });
 }
 export function signOut() {
   session = null;
