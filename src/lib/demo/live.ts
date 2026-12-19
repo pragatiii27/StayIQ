@@ -122,6 +122,7 @@ export function watch(onChange: () => void) {
     .on("postgres_changes", { event: "*", schema: "public", table: "service_requests" }, kick)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "request_status_history" }, kick)
     .subscribe();
-  const poll = setInterval(onChange, 20_000);   // safety net if a socket drops
+  // safety net when Realtime is blocked or a socket drops: check every few seconds while the tab is visible
+  const poll = setInterval(() => { if (document.visibilityState === "visible") onChange(); }, 5_000);
   return () => { clearInterval(poll); db().removeChannel(ch); };
 }

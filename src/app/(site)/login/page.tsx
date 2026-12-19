@@ -57,7 +57,7 @@ export default function Login() {
       {isLive() ? (
         <Card className="mt-14 flex flex-wrap items-center gap-3 bg-sand/60 p-5 text-sm">
           <span className="inline-flex items-center gap-2 rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white"><span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden />Live data · Supabase</span>
-          <p className="max-w-xl text-ink-2">Every request is stored in Postgres and Row Level Security decides who sees it: guests see only their own, staff only their department, the manager everything. Updates arrive in real time, even across devices. You get a private guest session, with no password needed.</p>
+          <p className="max-w-xl text-ink-2">Every request is stored in Postgres and Row Level Security decides who sees it: guests see only their own, staff only their department, the manager everything. Changes show up within seconds, even across devices. You get a private guest session, with no password needed.</p>
         </Card>
       ) : (
         <Card className="mt-14 flex flex-wrap items-center justify-between gap-4 bg-sand/60 p-5 text-sm">
