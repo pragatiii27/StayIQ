@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Avatar, Card } from "@/components/ui";
 import { homeFor } from "@/lib/auth/permissions";
 import { DEPARTMENT_LABEL, PEOPLE } from "@/lib/demo/people";
-import { resetDemo, signIn } from "@/lib/demo/store";
+import { isLive, resetDemo, signIn } from "@/lib/demo/store";
 
 const GROUPS = [
   { title: "Guests", hint: "Request services, chat with the concierge, track progress.", ids: ["guest-meera", "guest-daniel"] },
@@ -54,10 +54,17 @@ export default function Login() {
         ))}
       </div>
 
-      <Card className="mt-14 flex flex-wrap items-center justify-between gap-4 bg-sand/60 p-5 text-sm">
-        <p className="max-w-lg text-ink-2">Demo mode: data is stored in this browser only. With Supabase connected, this page becomes a normal email sign-in.</p>
-        <button onClick={() => { resetDemo(); }} className="font-semibold text-forest underline-offset-4 hover:underline">Reset demo data</button>
-      </Card>
+      {isLive() ? (
+        <Card className="mt-14 flex flex-wrap items-center gap-3 bg-sand/60 p-5 text-sm">
+          <span className="inline-flex items-center gap-2 rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white"><span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden />Live data · Supabase</span>
+          <p className="max-w-xl text-ink-2">Every request is stored in Postgres and Row Level Security decides who sees it: guests see only their own, staff only their department, the manager everything. Updates arrive in real time, even across devices. You get a private guest session, with no password needed.</p>
+        </Card>
+      ) : (
+        <Card className="mt-14 flex flex-wrap items-center justify-between gap-4 bg-sand/60 p-5 text-sm">
+          <p className="max-w-lg text-ink-2">Demo mode: data is stored in this browser only. Set the Supabase variables to run on a real database.</p>
+          <button onClick={() => { resetDemo(); }} className="font-semibold text-forest underline-offset-4 hover:underline">Reset demo data</button>
+        </Card>
+      )}
     </section>
   );
 }

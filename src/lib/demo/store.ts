@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react";
 import { personById, type Person } from "./people";
 import { createSeedState, type DemoState } from "./model";
+import { LIVE, claim, commit, hasSession, leave, snapshot, watch } from "./live";
 
 const KEY = "stayiq.demo.v2";
 const SESSION_KEY = "stayiq.session";
@@ -22,12 +23,14 @@ function emit() { for (const l of listeners) l(); }
 
 /** Re-read data (and this tab's session) from storage. */
 function read() {
+  const mine = state?.requests;   // live mode: each tab keeps its own persona's view
   try {
     const raw = localStorage.getItem(KEY);
     const parsed = raw ? (JSON.parse(raw) as DemoState) : null;
     state = parsed?.version === 2 ? parsed : createSeedState(Date.now());
     if (!parsed) localStorage.setItem(KEY, JSON.stringify(state));
     session = sessionStorage.getItem(SESSION_KEY);   // per tab, so guest + staff can sit side by side
+    if (LIVE && mine && state) state = { ...state, requests: mine };
   } catch {
     state ??= createSeedState(Date.now());
   }
@@ -43,7 +46,36 @@ function load() {
     channel.onmessage = () => { read(); emit(); };
   } catch { /* old browsers: the storage event below still syncs */ }
   window.addEventListener("storage", (e) => { if (e.key === KEY) { read(); emit(); } });
+  if (LIVE) {
+    if (state) state = { ...state, requests: [] };   // live data comes from Supabase, never from this browser
+    if (session) hasSession().then((ok) => { if (ok) refresh(); else signOut(); });
+    watch(() => { if (session) refresh(); });
+  }
 }
+
+// ───────── live mode (Supabase) ─────────
+let refreshing: Promise<void> | null = null;
+function refresh(): Promise<void> {
+  refreshing ??= snapshot().then((requests) => {
+    const top = requests.reduce((m, r) => Math.max(m, Number(r.ref.replace(/\D/g, "")) || 0), 0);
+    if (state) state = { ...state, requests, seq: top + 1 };
+    emit();
+  }).catch((e) => toast((e as Error).message)).finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+function toast(msg: string) {
+  if (typeof document === "undefined") return;
+  const el = document.createElement("div");
+  el.setAttribute("role", "alert");
+  el.textContent = msg;
+  el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;max-width:90vw;padding:10px 16px;border-radius:12px;background:#1f2a24;color:#fff;font:500 14px/1.4 system-ui;box-shadow:0 8px 30px #0005";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+
+/** Live data, so the UI can show a "Live data" badge. */
+export const isLive = () => LIVE;
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
@@ -63,11 +95,28 @@ export function getState(): DemoState | null { load(); return state; }
 export function act(fn: (s: DemoState, now: number) => DemoState) {
   load();
   if (!state) return;
+  const before = state;
   state = fn(state, Date.now());
   save();
+  if (LIVE) {
+    const actor = personById(session) ?? null;
+    commit(before, state, actor)
+      .then((ids) => {
+        // chat messages point at the request they created; swap the temporary id for the database id
+        if (state && Object.keys(ids).length) {
+          const chats = Object.fromEntries(Object.entries(state.chats).map(([k, list]) =>
+            [k, list.map((m) => (m.requestId && ids[m.requestId] ? { ...m, requestId: ids[m.requestId] } : m))]));
+          state = { ...state, chats };
+          save();
+        }
+      })
+      .catch((e) => toast((e as Error).message))
+      .finally(() => { refresh(); });
+  }
 }
 
 export function resetDemo() {
+  if (LIVE) { if (state) state = { ...state, chats: {} }; save(); if (session) refresh(); return; }
   state = createSeedState(Date.now());
   save();
 }
@@ -80,11 +129,14 @@ export function useDemo(): DemoState | null {
 export function signIn(personId: string) {
   session = personId;
   try { sessionStorage.setItem(SESSION_KEY, personId); } catch {}
+  if (LIVE && state) state = { ...state, requests: [] };
   emit();
+  if (LIVE) claim(personId).then(refresh).catch((e) => toast((e as Error).message));
 }
 export function signOut() {
   session = null;
   try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+  if (LIVE) { if (state) state = { ...state, requests: [] }; leave().catch(() => {}); }
   emit();
 }
 
