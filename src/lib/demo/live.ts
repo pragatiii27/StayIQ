@@ -56,6 +56,8 @@ export async function hasSession() {
 
 export async function leave() { await db().auth.signOut(); }
 
+export async function nextRef(): Promise<number> { return Number(await rpc("demo_next_ref")) || 0; }
+
 export async function snapshot(): Promise<Req[]> {
   const rows = await rpc<Req[]>("demo_snapshot");
   // nulls from SQL become undefined, the way the local model writes them

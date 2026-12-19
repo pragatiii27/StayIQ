@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from "react";
 import { personById, type Person } from "./people";
 import { createSeedState, type DemoState } from "./model";
-import { LIVE, claim, commit, hasSession, leave, snapshot, watch } from "./live";
+import { LIVE, claim, commit, hasSession, leave, nextRef, snapshot, watch } from "./live";
 
 const KEY = "stayiq.demo.v2";
 const SESSION_KEY = "stayiq.session";
@@ -58,9 +58,9 @@ function load() {
 let refreshing: Promise<void> | null = null;
 let claiming: Promise<unknown> | null = null;
 function refresh(): Promise<void> {
-  refreshing ??= snapshot().then((requests) => {
+  refreshing ??= Promise.all([snapshot(), nextRef()]).then(([requests, next]) => {
     const top = requests.reduce((m, r) => Math.max(m, Number(r.ref.replace(/\D/g, "")) || 0), 0);
-    if (state) state = { ...state, requests, seq: top + 1 };
+    if (state) state = { ...state, requests, seq: Math.max(next, top + 1) };
     emit();
   }).catch((e) => toast((e as Error).message)).finally(() => { refreshing = null; });
   return refreshing;

@@ -194,3 +194,10 @@ grant execute on function public.claim_demo_persona(text), public.create_staff_r
 do $$ begin
   alter publication supabase_realtime add table service_requests, request_status_history;
 exception when others then null; end $$;
+
+-- The number the next request will get, so the app can show the right reference straight away.
+create or replace function public.demo_next_ref() returns bigint
+language sql volatile security definer set search_path = public as $$
+  select case when is_called then last_value + 1 else last_value end from service_request_number_seq
+$$;
+grant execute on function public.demo_next_ref() to authenticated;

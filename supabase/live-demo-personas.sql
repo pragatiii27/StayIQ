@@ -27,3 +27,30 @@ begin
   where r.hotel_id = h and r.status in ('completed','in_progress')
     and not exists (select 1 from request_assignments a where a.request_id = r.id);
 end $$;
+
+-- Tidy the generated history so the live demo reads like a real shift:
+-- spread requests over the rooms, close old open ones, and keep ten fresh ones from the last hour or so.
+do $$
+declare h uuid := '00000000-0000-4000-a000-000000000001';
+begin
+  update service_requests r set room_id = (select id from rooms where hotel_id = h order by md5(r.id::text || rooms.id::text) limit 1)
+  where r.hotel_id = h and r.stay_id is null and r.routing->>'applied_by' = 'seed';
+
+  with fresh as (
+    select id, row_number() over (order by created_at desc) as n from service_requests
+    where hotel_id = h and routing->>'applied_by' = 'seed' and status in ('queued','in_progress') order by created_at desc limit 10
+  )
+  update service_requests r set created_at = now() - make_interval(mins => (6 + f.n * 9)::int),
+         sla_due_at = now() - make_interval(mins => (6 + f.n * 9)::int) + interval '60 minutes',
+         first_response_at = case when r.status = 'in_progress' then now() - make_interval(mins => (f.n * 7)::int) end
+  from fresh f where r.id = f.id;
+
+  update service_requests set status = 'completed',
+         first_response_at = coalesce(first_response_at, created_at + interval '6 minutes'),
+         completed_at = coalesce(completed_at, created_at + interval '38 minutes')
+  where hotel_id = h and routing->>'applied_by' = 'seed' and status in ('queued','in_progress')
+    and created_at < now() - interval '3 hours';
+
+  update request_status_history hst set to_status = r.status, created_at = coalesce(r.completed_at, r.created_at)
+  from service_requests r where hst.request_id = r.id and r.routing->>'applied_by' = 'seed' and hst.note = 'Seeded history';
+end $$;
