@@ -135,7 +135,11 @@ Sign-in is a key rack — pick anyone. Each **browser tab keeps its own key**, s
 
 **Try this:** Meera taps *Something’s broken → “the shower is leaking”*. In another tab, Kenji sees it appear — no refresh. He accepts, adds a note, marks it done. Meera’s tab updates on its own; she rates it. Sofia’s numbers move.
 
-Demo data lives in your browser. *Reset demo data* is at the bottom of the sign-in page.
+**Live site:** runs on Supabase. Picking a persona signs you in anonymously (no password) and `claim_demo_persona` gives that session the persona's role, so Row Level Security decides what you see: a guest only their own requests, staff only their department, the manager everything. Changes show up in other tabs and on other devices within seconds.
+
+**Locally without Supabase:** demo data lives in your browser. *Reset demo data* is at the bottom of the sign-in page.
+
+To run it on your own Supabase project, set `NEXT_PUBLIC_SUPABASE_URL` and the publishable (anon) key, enable anonymous sign-ins, then run in the SQL editor: the four files in `supabase/migrations`, `supabase/live-demo-users.sql`, `supabase/seed.sql`, `supabase/live-demo-personas.sql`.
 
 ---
 
@@ -226,7 +230,7 @@ The whole building is drawn in code: glass and lit windows are a shader, the poo
 - ✅ Production schema with row-level security, tested
 
 **Under renovation**
-- 🔧 Live Supabase sign-in and realtime (the demo store syncs tabs within one browser)
+- 🔧 Email sign-in for real staff accounts (the live demo uses anonymous persona sessions)
 - 🔧 Plugging an LLM into the concierge behind the existing guardrails
 - 🔧 Committing the browser end-to-end flow as Playwright tests
 
