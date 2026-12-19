@@ -10,7 +10,8 @@ import type { DemoState, Req } from "./model";
 import type { Person } from "./people";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+// Vercel's Supabase integration sets the publishable key; older setups use the anon key.
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 export const LIVE = !!URL && !!KEY && !URL.includes("YOUR-PROJECT");
 
 let client: SupabaseClient | null = null;
